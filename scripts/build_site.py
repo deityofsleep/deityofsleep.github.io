@@ -26,6 +26,8 @@ LOGO_NAMES = ("logo.png", "logo.svg", "logo.webp", "logo.jpg", "logo.jpeg")
 ARMY_LIST = ROOT / "sidebar.txt"
 # A "Models: 10" line in notes.md says how many miniatures the entry holds, e.g. a squad.
 COUNT_LINE = re.compile(r"^[ \t]*models[ \t]*:[ \t]*(\d+)[ \t]*$\n?", re.IGNORECASE | re.MULTILINE)
+# "Painted: 3" on an unfinished group: how many of its models are already painted.
+PAINTED_LINE = re.compile(r"^[ \t]*painted[ \t]*:[ \t]*(\d+)[ \t]*$\n?", re.IGNORECASE | re.MULTILINE)
 # A "Pinned: yes" line in notes.md puts the model first in its army.
 PIN_LINE = re.compile(r"^[ \t]*pinned[ \t]*:[ \t]*(yes|true)[ \t]*$\n?", re.IGNORECASE | re.MULTILINE)
 # A "Counted: no" line in notes.md shows the model but leaves it out of painting progress, e.g. bought painted.
@@ -146,6 +148,9 @@ def build() -> tuple[int, int]:
                 count_match = COUNT_LINE.search(notes)
                 count = max(1, int(count_match.group(1))) if count_match else 1
                 notes = COUNT_LINE.sub("", notes, count=1)
+                painted_match = PAINTED_LINE.search(notes)
+                painted = min(count, int(painted_match.group(1))) if painted_match else 0
+                notes = PAINTED_LINE.sub("", notes, count=1)
                 pinned = bool(PIN_LINE.search(notes))
                 notes = PIN_LINE.sub("", notes, count=1)
                 counted = not COUNTED_LINE.search(notes)
@@ -170,6 +175,7 @@ def build() -> tuple[int, int]:
                     "name": model_dir.name,
                     "status": status,
                     "count": count,
+                    "painted": count if status == "done" else painted,
                     "pinned": pinned,
                     "counted": counted,
                     "finished": finished,

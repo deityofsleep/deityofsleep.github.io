@@ -105,8 +105,13 @@ function attachCarousel(host, photo, images, variant) {
 
 // Progress counts miniatures, not entries: a squad of 10 counts as 10. "Counted: no" models are left out.
 const miniatures = (models) => models.reduce((sum, model) => sum + (model.counted === false ? 0 : model.count || 1), 0);
-function finished(army) { return miniatures(army.models.filter((model) => model.status === 'done')); }
-function countStatus(army, status) { return army.models.filter((model) => model.status === status).length; }
+// Painted miniatures: all of a done entry, or the "Painted: 3" part of an unfinished group.
+const paintedOf = (model) => (model.counted === false ? 0 : model.status === 'done' ? model.count || 1 : model.painted || 0);
+const paintedMiniatures = (models) => models.reduce((sum, model) => sum + paintedOf(model), 0);
+function finished(army) { return paintedMiniatures(army.models); }
+// Filter tabs count miniatures too: a squad of 10 shows as 10.
+const modelTotal = (models) => models.reduce((sum, model) => sum + (model.count || 1), 0);
+function countStatus(army, status) { return modelTotal(army.models.filter((model) => model.status === status)); }
 function percent(done, total) { return total ? Math.round((done / total) * 100) : 0; }
 // "12 / 70" under a progress bar: painted miniatures out of all miniatures.
 function paintedCount(target, done, total) { target.replaceChildren(element('span', 'stat-number', String(done)), ` / ${total}`); }
@@ -197,7 +202,7 @@ function showHome() {
 
 function renderHome() {
   const allModels = state.armies.flatMap((army) => army.models);
-  const painted = miniatures(allModels.filter((model) => model.status === 'done'));
+  const painted = paintedMiniatures(allModels);
   const progress = percent(painted, miniatures(allModels));
   setText('home-progress', String(progress));
   $('home-fill').style.width = `${progress}%`;
@@ -238,7 +243,7 @@ function renderArmy() {
   setText('stat-progress', String(progress));
   $('progress-fill').style.width = `${progress}%`;
   paintedCount($('stat-count'), finished(army), miniatures(army.models));
-  setText('filter-all-count', String(army.models.length));
+  setText('filter-all-count', String(modelTotal(army.models)));
   ['done', 'ongoing', 'backlog'].forEach((status) => setText(`filter-${status}-count`, String(countStatus(army, status))));
   document.title = `${army.name} — Librarium of Miniature Armies`;
   updateFilters();
@@ -282,7 +287,8 @@ function makeCard(model, army) {
 
   const body = element('div', 'card-body');
   body.append(element('h3', 'card-name', model.name));
-  const facts = [model.count > 1 && `${model.count} models`, model.finished && finishedLabel(model)].filter(Boolean);
+  const groupPainted = model.status !== 'done' && model.painted > 0;
+  const facts = [model.count > 1 && (groupPainted ? `${model.painted} / ${model.count} painted` : `${model.count} models`), model.finished && finishedLabel(model)].filter(Boolean);
   if (facts.length) body.append(element('p', 'card-count', facts.join(' · ')));
   const excerpt = excerptFromNotes(model.notes);
   if (excerpt) body.append(element('p', 'card-excerpt', excerpt));
@@ -378,7 +384,7 @@ function openModel(model, army) {
   }
   const foot = element('div', 'dialog-foot');
   // One fact per line: Status, then Models and Finished when known.
-  const facts = [['Status', STATUS_LABELS[model.status]], model.count > 1 && ['Models', String(model.count)], model.finished && ['Finished', finishedLabel(model)], model.counted === false && ['Progress', 'Not counted']];
+  const facts = [['Status', STATUS_LABELS[model.status]], model.count > 1 && ['Models', String(model.count)], model.status !== 'done' && model.painted > 0 && ['Painted', String(model.painted)], model.finished && ['Finished', finishedLabel(model)], model.counted === false && ['Progress', 'Not counted']];
   for (const [label, value] of facts.filter(Boolean)) {
     foot.appendChild(element('div', '', `${label}: `)).append(element('span', '', value));
   }

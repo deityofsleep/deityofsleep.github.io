@@ -1,4 +1,4 @@
-Models: 6
+Models: 5
 
 ## Preview
 Crusader Squad.

@@ -21,6 +21,8 @@ Move the folder between `backlog`, `ongoing` and `done` as you paint it.
 
 **Model count:** for a squad or unit, add a line like `Models: 10` to `notes.md`. The painted percentage counts miniatures, so a squad of 10 counts as 10. Entries without the line count as 1.
 
+**Partly painted groups:** for a group in `ongoing` where some models are already done, add a line like `Painted: 3` next to `Models: 5`. Those 3 count as painted, and the card shows "3 / 5 painted".
+
 **Not counted:** add a line `Counted: no` to `notes.md` to show a model on the site but leave it out of the painted percentage, e.g. one you bought already painted.
 
 **Pinning:** add a line `Pinned: yes` to `notes.md` to show that model first in its army.
